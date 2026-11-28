@@ -211,7 +211,7 @@ class Component extends DCLogic {
     requestAnimationFrame(loop);
   }
   componentDidMount() {
-    this.initPrinciples(); this.initPrCenter(); this.initTalks(); this.initRowFill(); this.initBookHint(); this.initSharpen(); this.initMenu(); this.initDots(); this.initPortraitFit(); this.initHeadFit(); this.initMemo(); this.initPortraitVid(); this.initPhotoTrail(); this.initBtnFill(); this.initPortraitReveal(); this.initJourney();
+    this.initPrinciples(); this.initPrCenter(); this.initTalks(); this.initRowFill(); this.initBookHint(); this.initSharpen(); this.initMenu(); this.initDots(); this.initPortraitFit(); this.initHeadFit(); this.initMemo(); this.initPortraitVid(); this.initPhotoTrail(); this.initBtnFill(); this.initPortraitReveal(); this.initJourney(); this.initGlassIn();
     document.addEventListener('pointermove', this.bNear, { passive: true }); document.addEventListener('pointermove', this.onPtr, { passive: true }); document.addEventListener('mouseout', this.onOut); window.addEventListener('blur', () => this.onOut({}));
     window.addEventListener('scroll', this.onScroll, { passive: true }); window.addEventListener('resize', this.onScroll, { passive: true });
     this.railUpdate();
@@ -244,7 +244,9 @@ class Component extends DCLogic {
          the same centre the section notches use */
       let x = document.documentElement.clientWidth / 2 - (L + MID);
       /* too tight to centre without cutting into the heading: back to two columns, heading left, cards right */
-      if (L - LEFT + x < minLeft) x = 0;
+      /* tablets stack the heading above the cards (CSS), so there is nothing to cover: just centre */
+      const col = getComputedStyle(sec.querySelector('.split-inner')).flexDirection === 'column';
+      if (!col && L - LEFT + x < minLeft) x = 0;
       list.style.setProperty('--pr-x', Math.round(x) + 'px');
     };
     fit();
@@ -980,6 +982,36 @@ class Component extends DCLogic {
     window.addEventListener('resize', () => { lastW = top.clientWidth; fit(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   }
+  initGlassIn() {
+    /* the nav glass: none at the very top of the page; with the first bit of scrolling (.head-float) it settles in.
+       One progress value (0 = no glass, 1 = glass) drives its opacity (--rvm, a mask), the liquid lens (Chromium: the
+       refraction lands with a damped spring, the colour fringes converge, the haze clears; the lens's own values are
+       restored exactly at the end) and a single glint along the rim (--rvl). Scrolling back to the top reverses it. */
+    const hd = document.querySelector('.site-head'); if (!hd) return;
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const glint = document.createElement('i'); glint.className = 'hd-glint'; glint.setAttribute('aria-hidden', 'true'); hd.appendChild(glint);
+    const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const eo = (t) => 1 - Math.pow(1 - t, 3);
+    let maps = null, blur = null, b0 = 0;
+    const grab = () => { if (maps) return true; const f = document.getElementById('ng-lens'); if (!f) return false;
+      maps = [...f.querySelectorAll('feDisplacementMap')].filter((m) => !m.id).map((m) => [m, parseFloat(m.getAttribute('scale')) || 0]);
+      blur = f.querySelector('feGaussianBlur[result="lensed"]'); b0 = blur ? parseFloat(blur.getAttribute('stdDeviation')) : 0; return true; };
+    /* k: refraction strength; c: colour fringing (the spread of the three channels); q: extra haze */
+    const lens = (k, c, q) => { if (!grab() || !maps.length) return; const mid = maps.length === 3 ? maps[1][1] : 0;
+      maps.forEach(([m, s0]) => { const base = maps.length === 3 ? mid + (s0 - mid) * c : s0; m.setAttribute('scale', (base * k).toFixed(2)); });
+      if (blur) blur.setAttribute('stdDeviation', (b0 + q).toFixed(2)); };
+    const set = (t) => { const a = eo(ss(0, .4, t)).toFixed(3);
+      hd.style.setProperty('--rvm', 'linear-gradient(rgba(0,0,0,' + a + '),rgba(0,0,0,' + a + '))');
+      hd.style.setProperty('--rvl', ss(.55, 1, t).toFixed(3));
+      /* with no glass showing, the lens keeps its own values (other glass on the page uses the same filter) */
+      if (t <= 0) lens(1, 1, 0); else lens(1 + 2.3 * Math.exp(-4.6 * t) * Math.cos(6.4 * t) * (1 - t), 1 + 2.6 * (1 - eo(t)), 3.2 * (1 - eo(ss(0, .8, t)))); };
+    const DUR = 1800; let T = 0, raf = 0, dir = 1, t0 = 0;
+    const step = (now) => { raf = 0; const p = Math.min(1, (now - t0) / DUR); T = dir ? p : 1 - p; set(T); if (p < 1) raf = requestAnimationFrame(step); };
+    const run = (to) => { dir = to; t0 = performance.now() - (to ? T : 1 - T) * DUR; if (!raf) raf = requestAnimationFrame(step); };
+    let on = window.scrollY > 2; T = on ? 1 : 0; set(T);
+    new MutationObserver(() => { const f = hd.classList.contains('head-float'); if (f === on) return; on = f;
+      if (reduce) { T = f ? 1 : 0; set(T); } else run(f ? 1 : 0); }).observe(hd, { attributes: true, attributeFilter: ['class'] });
+  }
   initPortraitReveal() {
     /* the portrait's blur-in is a CSS animation that plays on load (site.css, hp-in). When the portrait starts below the
        screen (phones), that would play unseen: swap it for a reveal when it scrolls into view. Runs before the animation's
@@ -1063,7 +1095,7 @@ class Component extends DCLogic {
     let ly = Math.max(0, window.scrollY), lo = ly, hi = -Infinity, busy = false;   /* lo: lowest point while hidden; hi: highest point while shown (-Infinity: no hold) */
     /* the glass blends from its clear top-of-page look into the chosen values over the first 360px of scrolling */
     const glass = () => { const k = Math.min(1, Math.max(0, window.scrollY / 360)); hd.style.setProperty('--hgm', (k * k * (3 - 2 * k)).toFixed(3)); };
-    glass();
+    glass(); hd.classList.toggle('head-float', window.scrollY > 2);   /* at the very top of the page: no glass behind the nav (CSS) */
     const show = (y) => { hd.classList.remove('head-up'); hi = y; };
     const hide = (y) => { hd.classList.add('head-up'); lo = y; };
     window.addEventListener('scroll', () => {
