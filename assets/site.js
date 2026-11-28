@@ -487,7 +487,9 @@ class Component extends DCLogic {
       else if (from === 'next' || from === 'bar') { const r = txt.getBoundingClientRect(); if (r.top < 70 || r.top > window.innerHeight * .6) toText(); }
       all('.jr-chips', sec).forEach((el) => { const b = el.querySelector('.on'); if (b) el.scrollTo({ left: b.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft - 8, behavior: 'smooth' }); });
     };
-    const hover = (g) => { hov = g; MK.forEach((m) => m.classList.toggle('hv', +m.dataset.g === g)); if (api) api.focus(g >= 0 ? g : sel); };
+    const hover = (g) => { hov = g; MK.forEach((m) => m.classList.toggle('hv', +m.dataset.g === g));
+      /* the same chapter lights up in the reading bar's names while its number (or stream) is hovered */
+      all('.jr-chips button', sec).forEach((b) => b.classList.toggle('hv', +b.dataset.g === g)); if (api) api.focus(g >= 0 ? g : sel); };
     /* a double click on a control would select the text beside it: stop that, and clear any selection inside the chapter
        when it switches */
     sec.addEventListener('mousedown', (e) => { if (e.detail > 1 && e.target.closest('.jr-rv, .jr-mk, .jr-chips, .jr-pn, .jr-bar')) e.preventDefault(); });
