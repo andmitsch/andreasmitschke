@@ -483,6 +483,10 @@ body.menu-open .site-head::before,body.menu-open .site-head::after{opacity:0}
   background:linear-gradient(90deg,rgba(255,255,255,0) calc(var(--rvl,0) * 130% - 30%),rgba(255,255,255,.95) calc(var(--rvl,0) * 130% - 15%),rgba(255,255,255,0) calc(var(--rvl,0) * 130%));
   opacity:calc(min(var(--rvl,0) * 5,1) * min((1 - var(--rvl,0)) * 5,1))}
 body.menu-open .hd-glint{display:none}
+/* the milky veil: white over the bar while the glass comes in, clearing as it settles (--rvk goes from its start value to 0) */
+.hd-milk{position:absolute;left:0;right:0;top:0;bottom:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(255,255,255,var(--rvk,0)),rgba(255,255,255,calc(var(--rvk,0) * .75)))}
+body.menu-open .hd-milk{display:none}
 /* LIQUID GLASS (Chrome, Edge, Opera, Brave). A slab of clear glass instead of the frosted glass above: what is behind
    the bar stays sharp and is gently magnified, and the bottom rim bends in what lies just below the bar, with fine
    colour fringes. The bending is an SVG filter inside backdrop-filter, built by assets/navlens.js; only Chromium renders

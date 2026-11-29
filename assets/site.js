@@ -990,6 +990,9 @@ class Component extends DCLogic {
     const hd = document.querySelector('.site-head'); if (!hd) return;
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const glint = document.createElement('i'); glint.className = 'hd-glint'; glint.setAttribute('aria-hidden', 'true'); hd.appendChild(glint);
+    const milk = document.createElement('i'); milk.className = 'hd-milk'; milk.setAttribute('aria-hidden', 'true'); hd.prepend(milk);
+    /* the entry's amounts: ka/kd refraction spring (strength, how fast it calms), ca colour fringing, q haze (px), mk milky veil, fade: share of the time the glass takes to appear */
+    const GX = { ka: 4.8, kd: 4.2, ca: 10, q: 7, mk: .1, dur: 1800, fade: .42 };
     const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const eo = (t) => 1 - Math.pow(1 - t, 3);
     let maps = null, blur = null, b0 = 0;
@@ -1000,14 +1003,15 @@ class Component extends DCLogic {
     const lens = (k, c, q) => { if (!grab() || !maps.length) return; const mid = maps.length === 3 ? maps[1][1] : 0;
       maps.forEach(([m, s0]) => { const base = maps.length === 3 ? mid + (s0 - mid) * c : s0; m.setAttribute('scale', (base * k).toFixed(2)); });
       if (blur) blur.setAttribute('stdDeviation', (b0 + q).toFixed(2)); };
-    const set = (t) => { const a = eo(ss(0, .4, t)).toFixed(3);
+    const set = (t) => { const P = window.__gx || GX; const a = eo(ss(0, P.fade, t)).toFixed(3);
       hd.style.setProperty('--rvm', 'linear-gradient(rgba(0,0,0,' + a + '),rgba(0,0,0,' + a + '))');
       hd.style.setProperty('--rvl', ss(.55, 1, t).toFixed(3));
+      hd.style.setProperty('--rvk', t <= 0 ? '0' : (P.mk * eo(ss(0, .15, t)) * (1 - eo(ss(.1, .95, t)))).toFixed(3));
       /* with no glass showing, the lens keeps its own values (other glass on the page uses the same filter) */
-      if (t <= 0) lens(1, 1, 0); else lens(1 + 2.3 * Math.exp(-4.6 * t) * Math.cos(6.4 * t) * (1 - t), 1 + 2.6 * (1 - eo(t)), 3.2 * (1 - eo(ss(0, .8, t)))); };
-    const DUR = 1800; let T = 0, raf = 0, dir = 1, t0 = 0;
-    const step = (now) => { raf = 0; const p = Math.min(1, (now - t0) / DUR); T = dir ? p : 1 - p; set(T); if (p < 1) raf = requestAnimationFrame(step); };
-    const run = (to) => { dir = to; t0 = performance.now() - (to ? T : 1 - T) * DUR; if (!raf) raf = requestAnimationFrame(step); };
+      if (t <= 0) lens(1, 1, 0); else lens(1 + P.ka * Math.exp(-P.kd * t) * Math.cos(6.4 * t) * (1 - t), 1 + P.ca * (1 - eo(ss(0, .9, t))), P.q * (1 - eo(ss(0, .85, t)))); };
+    let T = 0, raf = 0, dir = 1, t0 = 0;
+    const step = (now) => { raf = 0; const DUR = (window.__gx || GX).dur; const p = Math.min(1, (now - t0) / DUR); T = dir ? p : 1 - p; set(T); if (p < 1) raf = requestAnimationFrame(step); };
+    const run = (to) => { dir = to; t0 = performance.now() - (to ? T : 1 - T) * (window.__gx || GX).dur; if (!raf) raf = requestAnimationFrame(step); };
     let on = window.scrollY > 2; T = on ? 1 : 0; set(T);
     new MutationObserver(() => { const f = hd.classList.contains('head-float'); if (f === on) return; on = f;
       if (reduce) { T = f ? 1 : 0; set(T); } else run(f ? 1 : 0); }).observe(hd, { attributes: true, attributeFilter: ['class'] });
