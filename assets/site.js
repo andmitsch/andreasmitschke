@@ -502,6 +502,10 @@ class Component extends DCLogic {
       if (api && e.target.closest('.jr-rv')) { const r = rv.getBoundingClientRect(), g = api.pick(e.clientX - r.left, e.clientY - r.top); if (g >= 0) select(g, 'pick'); }
     });
     MK.forEach((b) => { b.addEventListener('pointerenter', () => hover(+b.dataset.g)); b.addEventListener('pointerleave', () => hover(-1)); });
+    /* and the other way round: a name hovered in the reading bar (or the row of names) lifts its number on the river and
+       shows its label, as if the number itself were hovered (mouse and pen only; a tap just selects) */
+    all('.jr-chips button', sec).forEach((b) => { b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') hover(+b.dataset.g); });
+      b.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hover(-1); }); });
     rv.addEventListener('pointermove', (e) => { if (!api || e.pointerType === 'touch' || e.target.closest('.jr-mk')) return; const r = rv.getBoundingClientRect(); hover(api.pick(e.clientX - r.left, e.clientY - r.top)); });
     /* the light: a soft lamp follows the pointer over the river (mouse only; set in assets/river.js, interact) */
     rv.addEventListener('pointermove', (e) => { if (!api || !api.pointer || e.pointerType !== 'mouse') return; const r = rv.getBoundingClientRect(); api.pointer(e.clientX - r.left, e.clientY - r.top); });
