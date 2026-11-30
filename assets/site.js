@@ -211,7 +211,14 @@ class Component extends DCLogic {
     requestAnimationFrame(loop);
   }
   componentDidMount() {
-    this.initPrinciples(); this.initPrCenter(); this.initTalks(); this.initRowFill(); this.initBookHint(); this.initSharpen(); this.initMenu(); this.initDots(); this.initPortraitFit(); this.initHeadFit(); this.initMemo(); this.initPortraitVid(); this.initPhotoTrail(); this.initBtnFill(); this.initPortraitReveal(); this.initJourney(); this.initGlassIn();
+    /* first what the opening screen needs; the sections further down are set up one at a time in idle moments right
+       after, so no single long task holds up the page on slower phones (Lighthouse: total blocking time) */
+    this.initSharpen(); this.initMenu(); this.initPortraitFit(); this.initHeadFit(); this.initMemo(); this.initPortraitVid(); this.initBtnFill(); this.initPortraitReveal(); this.initGlassIn();
+    const later = [() => { this.initPrinciples(); this.initPrCenter(); }, () => this.initJourney && this.initJourney(), () => this.initTalks(), () => this.initRowFill(),
+      () => this.initBookHint(), () => this.initDots(), () => this.initPhotoTrail()];
+    const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 300 }) : (f) => setTimeout(f, 16);
+    const next = () => { const f = later.shift(); if (!f) return; try { f(); } catch (e) { console.error(e); } idle(next); };
+    idle(next);
     document.addEventListener('pointermove', this.bNear, { passive: true }); document.addEventListener('pointermove', this.onPtr, { passive: true }); document.addEventListener('mouseout', this.onOut); window.addEventListener('blur', () => this.onOut({}));
     window.addEventListener('scroll', this.onScroll, { passive: true }); window.addEventListener('resize', this.onScroll, { passive: true });
     this.railUpdate();
