@@ -487,6 +487,9 @@ body.menu-open .hd-glint{display:none}
 .hd-milk{position:absolute;left:0;right:0;top:0;bottom:0;z-index:-1;pointer-events:none;
   background:linear-gradient(to bottom,rgba(255,255,255,var(--rvk,0)),rgba(255,255,255,calc(var(--rvk,0) * .75)))}
 body.menu-open .hd-milk{display:none}
+/* while the glass is fully hidden (top of the page) its backdrop filters are switched off, so the browser does not keep
+   computing a lens nobody sees (that cost frames while the hero plays in) */
+.site-head.hd-off::before,.site-head.hd-off::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* LIQUID GLASS (Chrome, Edge, Opera, Brave). A slab of clear glass instead of the frosted glass above: what is behind
    the bar stays sharp and is gently magnified, and the bottom rim bends in what lies just below the bar, with fine
    colour fringes. The bending is an SVG filter inside backdrop-filter, built by assets/navlens.js; only Chromium renders

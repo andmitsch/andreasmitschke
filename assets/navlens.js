@@ -5,8 +5,17 @@
    --lq-clar), so they are tuned in one place, the stylesheet. Hovering a nav link also swells the glass under it a
    little and frosts it behind the link's letters (the bulge and the frost, further down). */
 (function () {
+  /* everything here (the lens maps drawn on canvases, the filter, a class on <html> that restyles the whole page) waits
+     until the hero's intro has played (about 2.4 s), so it never stalls the opening animation. The glass is hidden at
+     the top of the page anyway; scrolling earlier starts it at once. */
   var R = document.documentElement;
   if (!R.classList.contains('ng-cr')) return;
+  var begun = false;
+  function begin() { if (begun) return; begun = true; window.removeEventListener('scroll', begin); lens(); }
+  if (window.scrollY > 2) begin();
+  else { window.addEventListener('scroll', begin, { passive: true });
+    setTimeout(function () { (window.requestIdleCallback || setTimeout)(begin, { timeout: 1000 }); }, 2400); }
+  function lens() {
   var NS = 'http://www.w3.org/2000/svg', svg = null, last = '', queued = false;
   function num(el, name) { return parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0; }
 
@@ -146,4 +155,5 @@
   window.addEventListener('resize', later);
   window.addEventListener('load', function () { last = ''; later(); });   /* once more when everything has loaded */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { last = ''; later(); });
+  }
 })();

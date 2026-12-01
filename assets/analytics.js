@@ -59,8 +59,9 @@
     };
     document.head.appendChild(s);
   }
-  if (document.readyState === 'complete') setTimeout(load, 300);
-  else window.addEventListener('load', function () { setTimeout(load, 300); });
+  /* loads after the hero's intro has played (about 2.5 s), so it never stalls the opening animation */
+  if (document.readyState === 'complete') setTimeout(load, 2500);
+  else window.addEventListener('load', function () { setTimeout(load, 2500); });
 
   function txt(root, sel) { var el = root.querySelector(sel); return el ? el.textContent.trim() : ''; }
   document.addEventListener('click', function (e) {

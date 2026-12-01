@@ -211,14 +211,18 @@ class Component extends DCLogic {
     requestAnimationFrame(loop);
   }
   componentDidMount() {
-    /* first what the opening screen needs; the sections further down are set up one at a time in idle moments right
-       after, so no single long task holds up the page on slower phones (Lighthouse: total blocking time) */
+    /* first what the opening screen needs. The sections further down (the river loads its WebGL script) are set up one at
+       a time in idle moments once the intro has played (INTRO), so the portrait and the headline come in without
+       stalls; the first scroll, key or touch starts them at once. */
     this.initSharpen(); this.initMenu(); this.initPortraitFit(); this.initHeadFit(); this.initMemo(); this.initPortraitVid(); this.initBtnFill(); this.initPortraitReveal(); this.initGlassIn();
     const later = [() => { this.initPrinciples(); this.initPrCenter(); }, () => this.initJourney && this.initJourney(), () => this.initTalks(), () => this.initRowFill(),
       () => this.initBookHint(), () => this.initDots(), () => this.initPhotoTrail()];
     const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 300 }) : (f) => setTimeout(f, 16);
     const next = () => { const f = later.shift(); if (!f) return; try { f(); } catch (e) { console.error(e); } idle(next); };
-    idle(next);
+    const INTRO = 2400; let started = false;
+    const start = () => { if (started) return; started = true; ['wheel', 'touchstart', 'keydown', 'scroll'].forEach((ev) => removeEventListener(ev, start)); idle(next); };
+    ['wheel', 'touchstart', 'keydown', 'scroll'].forEach((ev) => addEventListener(ev, start, { passive: true }));
+    if (window.scrollY > 2) start(); else setTimeout(start, INTRO);
     document.addEventListener('pointermove', this.bNear, { passive: true }); document.addEventListener('pointermove', this.onPtr, { passive: true }); document.addEventListener('mouseout', this.onOut); window.addEventListener('blur', () => this.onOut({}));
     window.addEventListener('scroll', this.onScroll, { passive: true }); window.addEventListener('resize', this.onScroll, { passive: true });
     this.railUpdate();
@@ -1016,7 +1020,7 @@ class Component extends DCLogic {
       if (blur) blur.setAttribute('stdDeviation', (b0 + q).toFixed(2)); };
     const set = (t) => { const P = window.__gx || GX; const a = eo(ss(0, P.fade, t)).toFixed(3);
       hd.style.setProperty('--rvm', 'linear-gradient(rgba(0,0,0,' + a + '),rgba(0,0,0,' + a + '))');
-      hd.style.setProperty('--rvl', ss(.55, 1, t).toFixed(3));
+      hd.style.setProperty('--rvl', ss(.55, 1, t).toFixed(3)); hd.classList.toggle('hd-off', t <= 0);   /* hidden: no filters to compute */
       hd.style.setProperty('--rvk', t <= 0 ? '0' : (P.mk * eo(ss(0, .15, t)) * (1 - eo(ss(.1, .95, t)))).toFixed(3));
       /* with no glass showing, the lens keeps its own values (other glass on the page uses the same filter) */
       if (t <= 0) lens(1, 1, 0); else lens(1 + P.ka * Math.exp(-P.kd * t) * Math.cos(6.4 * t) * (1 - t), 1 + P.ca * (1 - eo(ss(0, .9, t))), P.q * (1 - eo(ss(0, .85, t)))); };
