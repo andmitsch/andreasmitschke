@@ -1131,6 +1131,11 @@ class Component extends DCLogic {
            stack; above the river and everywhere else it comes and goes as usual */
         const jbar = document.querySelector('.jr-bar');
         if (jbar && jbar.classList.contains('on')) { if (!hd.classList.contains('head-up')) hide(y); else lo = Math.max(lo, y); return; }
+        /* the same while the principles' card stack is pinned: scrolling up a little there is going back a card, not
+           asking for the menu; it returns as usual once the stack is left (above it, or after it is released) */
+        const pr = document.getElementById('beliefs');
+        if (pr && pr.classList.contains('pr-js') && !pr.classList.contains('pr-free')) { const r = pr.getBoundingClientRect();
+          if (r.top <= 1 && r.bottom >= window.innerHeight - 1) { if (!hd.classList.contains('head-up')) hide(y); else lo = Math.max(lo, y); return; } }
         if (hd.classList.contains('head-up')) {
           lo = Math.max(lo, y);                                         /* measured from the lowest point, so slow scrolling up still counts */
           if (lo - y >= BACK) show(y);
