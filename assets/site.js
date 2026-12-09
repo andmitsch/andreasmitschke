@@ -838,7 +838,7 @@ class Component extends DCLogic {
        picture is revealed behind the wave front, while the frame eases to the new picture's proportions.
        Desktop with a fine pointer only. Without WebGL (or if a texture cannot be read) a plain image follows instead. */
     const el = document.querySelector('.side-photo[data-photos]');
-    if (!el || !window.matchMedia || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    if (!el || !window.matchMedia || !window.matchMedia('(hover:hover)').matches) return;
     const srcs = el.getAttribute('data-photos').split(',').map((s) => s.trim()).filter(Boolean);
     if (!srcs.length) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
